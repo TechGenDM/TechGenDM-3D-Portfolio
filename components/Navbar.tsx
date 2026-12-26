@@ -4,37 +4,41 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 
-const navLinks = [
+const links = [
   { name: "Home", path: "/" },
   { name: "Work", path: "/work" },
   { name: "About", path: "/about" },
+  { name: "Contact", path: "/about#contact" },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed top-[24px] left-1/2 -translate-x-1/2 md:left-auto md:right-[24px] md:translate-x-0 z-[100] font-[var(--font-rajdhani)] font-normal text-[14px]">
-      <div className="flex rounded-full border border-white/15 bg-transparent p-[4px]">
-        {navLinks.map((link) => {
-          const isActive = pathname === link.path;
-
+    <nav
+      aria-label="Main"
+      className="fixed top-5 left-3 z-[100] md:left-auto md:right-[clamp(20px,4.5vw,72px)]"
+    >
+      <div className="flex rounded-xl border border-ice/15 bg-ink/60 p-1 backdrop-blur-md">
+        {links.map((link) => {
+          const active = pathname === link.path;
           return (
             <Link
               key={link.name}
               href={link.path}
-              className={`relative px-[20px] py-[8px] rounded-full transition-colors z-0 ${
-                isActive ? "text-black" : "text-white"
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-h-10 items-center rounded-lg px-2.5 text-base sm:px-5 font-medium transition-colors ${
+                active ? "text-ink" : "text-ice hover:text-white"
               }`}
             >
-              {isActive && (
-                <motion.div
+              {active && (
+                <motion.span
                   layoutId="activeNav"
-                  className="absolute inset-0 bg-white rounded-full -z-10"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  className="absolute inset-0 rounded-lg bg-ice"
+                  transition={{ type: "spring", stiffness: 380, damping: 34 }}
                 />
               )}
-              <span className="relative z-10">{link.name}</span>
+              <span className="relative">{link.name}</span>
             </Link>
           );
         })}
