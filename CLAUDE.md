@@ -2,7 +2,9 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Personal portfolio site: Next.js 14 App Router, React 18, Tailwind v4, GSAP, framer-motion and react-three-fiber. There is no backend; all three routes (`/`, `/work`, `/about`) are statically prerendered client components.
+Personal portfolio site: Next.js 14 App Router, React 18, Tailwind v4, react-three-fiber 8, GSAP and a little framer-motion. One persistent 3D scene runs behind three pages (`/`, `/work`, `/about`); all text is ordinary HTML on top of it.
+
+**The idea everything hangs on:** the cube has 4 x 4 x 4 = 64 blocks, one per skill in `content/skills.ts`. The same 64 blocks form the cube on Home, the projects on Work and the road on About. Keep the skill list at 64 or fewer (a test checks this).
 
 ## Commands
 
@@ -10,36 +12,47 @@ Personal portfolio site: Next.js 14 App Router, React 18, Tailwind v4, GSAP, fra
 npm install
 npm run dev        # localhost:3000
 npm run build      # production build, also type-checks
+npm test           # node --test on lib/**/*.test.ts, no framework
 npx tsc --noEmit   # type-check only
 ```
 
-- There is no test framework.
-- `npm run lint` does not work yet: ESLint is not installed or configured, so `next lint` opens an interactive setup prompt.
+- `npm run build` and `npm run dev` share `.next`. Building while a dev server is running breaks that server until it recompiles; build in a copy instead.
+- Test files and everything they import use relative paths with a `.ts` extension, because Node runs them directly.
+- `npm run lint` does not work: ESLint is not installed or configured.
 
 ## Architecture
 
-**Persistent shell.** `app/layout.tsx` wraps every page in `CustomCursor`, `ViewportFrame` (decorative SVG border), `LoaderWrapper`, `Navbar` and `PageTransition`. These stay mounted across client-side navigation.
+**Persistent scene.** `app/layout.tsx` mounts `WorldMount` (loads `components/world/World.tsx` with `ssr: false`), `Navbar`, `PageTransition`, `BlueprintMount` and `CustomCursor`. There is one `<Canvas>` for the whole site and it never unmounts. Never add a second one.
 
-- `LoaderWrapper` renders the page underneath the ~5s intro `Loader`, not after it. Page entrance animations therefore start while the loader still covers the screen on a full page load.
-- The intro replays on every full page load. `Navbar` uses `next/link` and avoids this, but the home page CTAs are plain `<a href>` and trigger it.
-- `PageTransition` keys its wrapper on `pathname`, so page content remounts on each navigation.
+- `lib/world/store.ts` has two halves. `useWorld` (zustand) is for rare changes such as the current page. `live` is a plain mutable object for per-frame values such as scroll; nothing written to it may cause a render.
+- Flow: page scroll components (`HomeScroll`, `WorkScroll`, `AboutScroll`) write targets into `live` -> `CameraRig` runs first each frame, eases them and places the camera -> everything else reads `live` in `useFrame`.
+- Choreography is pure maths in `lib/world/`: `formations.ts` (cube, scatter, blending), `spiral.ts` (Work), `road.ts` (About), `camera.ts` (shots). Change positions and camera angles there, not in components.
+- `Blocks.tsx` draws all 64 blocks as one instanced mesh. Names are engraved from a texture atlas (`etchAtlas.ts`).
 
-**Stacking order** (fixed layers): `ViewportFrame` 50, `Navbar` 100, `PageTransition` line 150, `Loader` 200, `CustomCursor` 9999.
+**SHIFT / blueprint.** `components/world/draft.ts` patches materials so each pixel left of `uWipe` is drawn as a blueprint. Any new solid material needs `withDraft()` or `draft()`, or it will show through the drawing unchanged. `BlueprintHud.tsx` holds the key, panel and sliders.
 
-**Animation libraries.** GSAP drives timelines and scroll effects (home, about, loader, cursor, transition line). framer-motion drives the `/work` carousel, the navbar pill and the page fade. `/about` puts all its GSAP and ScrollTrigger work in one `gsap.context()` that is reverted on unmount; follow that pattern for new scroll animations.
+**Quality tiers** (`lib/world/quality.ts`): high, mid, low, off. The tier is guessed at load and stepped down by `PerformanceMonitor`. `off` means no WebGL: `html[data-world="off"]` styles turn the page into plain readable HTML over `public/world-still.jpg`. Check new UI in this mode too.
 
-**3D scene.** Import it from `components/three/SceneWrapper.tsx`, which loads `Scene.tsx` with `ssr: false`; never import `Scene.tsx` directly. `Scene.tsx` has `// @ts-nocheck`, so type-checking and the build will not catch errors there. It deliberately uses a single `<Canvas>` with a CSS gradient for the glow, because a second canvas caused fiber event-listener crashes.
+**Reduced motion** (`useWorld().reduced`): time stands still and poses snap. Use it in every new animation.
 
-**Content sources.**
+## Things that will bite
 
-- `/work` fetches public, non-fork repos for `TechGenDM` from the GitHub API in the browser, unauthenticated. Languages are fetched per repo as it becomes active, then cached in state. If the repo request fails (e.g. rate limiting), a hardcoded two-repo fallback is shown, so seeing only two projects usually means the API call failed.
-- Home and about content lives in arrays at the top of each page file. Social links are duplicated in both.
-- The contact form on `/about` is a third-party Visme embed.
+- **GPU leaks.** `MeshReflectorMaterial` and `EffectComposer` rebuild their render targets when props or children change identity and do not free the old ones. Keep array props as module constants, and do not subscribe `World.tsx` to anything that changes often.
+- **Sideways framing** must move the camera (`translateX`), not the view offset: the floor mirror flips left and right.
+- `postprocessing` is pinned to 6.38.3 because newer versions reject three 0.160. `@types/react` is pinned to 18, because the v19 types break react-three-fiber 8's JSX types.
+- Lighting is built from local `Lightformer`s. Do not use drei's `Environment preset`, which downloads from a third party and crashes the scene when that fails.
+
+## Content
+
+Everything editable is in `content/`: `skills`, `journey`, `capabilities`, `socials`, `contact`, `projects`.
+
+- `/work` lists the public, non-fork repos of `TechGenDM`, fetched on the server by `lib/github.ts` (repos hourly, languages daily). `content/projects.ts` controls which come first, which are hidden, and wording overrides. If GitHub is down, a build uses the fallback list there; a live site keeps its last good page. `GITHUB_TOKEN` is optional and only raises the rate limit.
+- The contact form is a Visme embed, switched off in `content/contact.ts` because Visme answers "Access Denied" and shows an empty frame.
 
 ## Styling
 
-Pages mix Tailwind utilities, inline `style` objects and per-page `<style>` blocks. Base styles are mostly inline, so responsive overrides target semantic class names (`.home-*`, `.work-*`, `.about-*`) with `!important`. Home overrides are in the `<style>` block in `app/page.tsx`; work and about overrides are in `app/globals.css`. The main mobile breakpoint is `max-width: 768px`.
-
-- **Fonts:** use `style={{ fontFamily: "var(--font-orbitron)" }}` (or `--font-rajdhani`). The `font-orbitron` and `font-rajdhani` classes in `app/work/page.tsx` generate no CSS, and `font-[var(--font-rajdhani)]` compiles to `font-weight`, not `font-family`.
-- **Tailwind config:** `tailwind.config.ts` is not loaded, because v4 only reads it through an `@config` directive and `globals.css` has none. Add theme values with `@theme` in `globals.css`.
-- **Cursor:** the system cursor is hidden above 768px (`body { cursor: none }`) and replaced by `CustomCursor`, which scales up only over `a` and `button` elements.
+- Theme colours and fonts are in `@theme` in `app/globals.css`; `lib/world/palette.ts` repeats the colours for the scene, so change both. `tailwind.config.ts` is not loaded.
+- Orbitron (`--font-display`) is for names and titles, Saira (`--font-body`) for everything else. Nothing below 14px.
+- Ember is reserved for light from inside the cube and the main button.
+- `Keycap` is the only button style. The system cursor is hidden only on `(pointer: fine)`.
+- `.scene-word` headings are visually hidden, because the scene draws those words; they appear when WebGL is off.
