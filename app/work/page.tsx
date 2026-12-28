@@ -58,7 +58,7 @@ export default async function WorkPage() {
           <p className="act-line">
             {projects.length} projects, one block each. {online > 0 && `${online} of them are live to try.`}
           </p>
-          <p className="act-note">Scroll to open them one at a time, newest first.</p>
+          <p className="act-note">Scroll to open them one at a time. My favourites come first, then the newest.</p>
           <details className="index">
             <summary className="keycap">Jump to a project</summary>
             <ol>

@@ -3,7 +3,13 @@ import type { Project } from "../lib/github.ts";
 export const githubUser = "TechGenDM";
 
 /** Repo names to show first, in this order. Everything else follows, newest first. */
-export const featured: string[] = [];
+export const featured: string[] = [
+  "LeakLens",
+  "Lumina",
+  "Anvil-Conflict-Free-Collaborative-OLTP",
+  "DEAD-AIR",
+  "GPMS",
+];
 
 /** Repos that are not projects. The profile README is one. */
 export const hidden: string[] = ["TechGenDM"];
