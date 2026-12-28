@@ -18,7 +18,7 @@ const orbitron = Orbitron({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://techgendm.dev"),
+  metadataBase: new URL("https://portfolio-eta-eight-30.vercel.app"),
   title: "Devasish Mishra (TechGen_DM) | Portfolio",
   description: "Portfolio of Devasish Mishra (TechGenDM), Full Stack Developer & AI Enthusiast.",
   icons: {
