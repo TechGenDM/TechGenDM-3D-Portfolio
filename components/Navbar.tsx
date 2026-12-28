@@ -3,16 +3,20 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
+import { useWorld } from "@/lib/world/store";
 
+const CONTACT = "/about#contact";
 const links = [
   { name: "Home", path: "/" },
   { name: "Work", path: "/work" },
   { name: "About", path: "/about" },
-  { name: "Contact", path: "/about#contact" },
+  { name: "Contact", path: CONTACT },
 ];
 
 export default function Navbar() {
   const pathname = usePathname();
+  const atContact = useWorld((s) => s.atContact);
+  const current = atContact ? CONTACT : pathname;
 
   return (
     <nav
@@ -21,7 +25,7 @@ export default function Navbar() {
     >
       <div className="flex rounded-xl border border-ice/15 bg-ink/60 p-1 backdrop-blur-md">
         {links.map((link) => {
-          const active = pathname === link.path;
+          const active = current === link.path;
           return (
             <Link
               key={link.name}

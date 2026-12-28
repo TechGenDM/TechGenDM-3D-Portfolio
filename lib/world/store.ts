@@ -20,6 +20,8 @@ type WorldState = {
   projects: SceneProject[];
   /** The blueprint view. */
   shift: boolean;
+  /** The Contact section of About is on screen. The navbar treats it as its own page. */
+  atContact: boolean;
   set: (s: Partial<Omit<WorldState, "set">>) => void;
 };
 
@@ -30,6 +32,7 @@ export const useWorld = create<WorldState>((set) => ({
   hovered: -1,
   projects: [],
   shift: false,
+  atContact: false,
   set,
 }));
 

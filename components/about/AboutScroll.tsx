@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import { skillCategories } from "@/content/skills";
-import { live } from "@/lib/world/store";
+import { live, useWorld } from "@/lib/world/store";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -44,6 +44,8 @@ export default function AboutScroll({ opening, journey, capabilities, contact }:
       const layer = Math.round((h / 2 - l.top) / (l.height / layers.current.children.length) - 0.5);
       goal.layer = l.top > h * 0.6 ? -1 : clamp(layer, 0, 3);
       goal.contact = box(end.current).top < h * 0.55 ? 1 : 0;
+      const atContact = goal.contact === 1;
+      if (useWorld.getState().atContact !== atContact) useWorld.getState().set({ atContact });
     };
     const ctx = gsap.context(() => {
       ScrollTrigger.create({ start: 0, end: "max", onUpdate: measure, onRefresh: measure });
@@ -52,6 +54,7 @@ export default function AboutScroll({ opening, journey, capabilities, contact }:
     return () => {
       ctx.revert();
       live.aboutTarget = { road: 0, skill: -1, layer: -1, contact: 0 };
+      useWorld.getState().set({ atContact: false });
     };
   }, []);
 

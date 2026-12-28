@@ -27,7 +27,10 @@ export default function CustomCursor() {
       x(e.clientX);
       y(e.clientY);
       const next = (e.target as Element | null)?.closest?.("a, button") != null;
-      if (next !== over) gsap.to(dot.current, { scale: next ? 2.4 : 1, duration: 0.2 });
+      if (next !== over) {
+        gsap.to(dot.current, { scale: next ? 2.6 : 1, duration: 0.2 });
+        dot.current?.toggleAttribute("data-over", next);
+      }
       over = next;
     };
     window.addEventListener("pointermove", move, { passive: true });
